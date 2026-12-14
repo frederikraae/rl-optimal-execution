@@ -1,0 +1,9 @@
+stable-baselines3
+gymnasium
+numpy
+pandas
+matplotlib
+pyyaml
+tensorboard
+tqdm
+rich

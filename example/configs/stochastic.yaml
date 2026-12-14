@@ -1,0 +1,22 @@
+impact: stochastic
+state_type: XTS
+reward_type: ac
+
+# General for both environments
+S0: 10.0
+X: 20
+T: 10
+N: 10
+sigma: 0.01
+gamma: ~
+eta: ~
+lam: 0.0
+
+# Specific to impact = stochastic
+lambda_gamma: 5.0
+theta_gamma: 0.001
+sigma_gamma: 0.002
+lambda_eta: 5.0
+theta_eta: 0.002
+sigma_eta: 0.002
+rho: 0.9
