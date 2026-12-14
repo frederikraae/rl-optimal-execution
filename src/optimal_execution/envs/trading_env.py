@@ -19,7 +19,6 @@ class TradingModelEnv(gym.Env):
             state_type="XT",
             reward_type="ac",
             impact="deterministic",
-            history_length=3,
             noise_level=0,
             
             # Stochastic impact parameters (default based on Macri & Lillo)
@@ -49,16 +48,10 @@ class TradingModelEnv(gym.Env):
         self.noise_level = noise_level
 
         # Handle state type
-        if state_type not in ("XT", "XTS", "XTSdS", "XTS-history", "XTS-noisy", "oracle"):
-             raise ValueError("state_type must be 'XT', 'XTS', 'XTSdS', 'XTS-history', 'XTS-noisy' or 'oracle'.")
+        if state_type not in ("XT", "XTS", "XTS-noisy"):
+             raise ValueError("state_type must be 'XT', 'XTS' or 'XTS-noisy'.")
 
         self.state_type = state_type
-
-        # Handle histpry length
-        if state_type == "XTS-history" and history_length < 1:
-            raise ValueError("history_length must be at least 1.")
-
-        self.history_length = history_length
 
         # Handle reward type
         if reward_type not in ("ac", "is"):
@@ -72,22 +65,7 @@ class TradingModelEnv(gym.Env):
         elif self.state_type == "XTS":
             obs_low = np.array([0, 0, -np.inf], dtype=np.float32)
             obs_high = np.array([self.X, 1, np.inf], dtype=np.float32)
-        elif self.state_type == "XTSdS":
-            obs_low = np.array([0, 0, -np.inf, -np.inf], dtype=np.float32)
-            obs_high = np.array([self.X, 1, np.inf, np.inf], dtype=np.float32)
-        elif self.state_type == "XTS-history":
-            obs_low = np.concatenate((
-                np.array([0, 0,], dtype=np.float32),
-                np.full(history_length + 1, -np.inf, dtype=np.float32)
-            ))
-            obs_high = np.concatenate((
-                np.array([self.X, 1], dtype=np.float32),
-                np.full(history_length + 1, np.inf, dtype=np.float32)
-            ))
         elif self.state_type == "XTS-noisy":
-            obs_low = np.array([0, 0, -np.inf, -np.inf, -np.inf], dtype=np.float32)
-            obs_high = np.array([self.X, 1, np.inf, np.inf, np.inf], dtype=np.float32)
-        elif self.state_type == "oracle":
             obs_low = np.array([0, 0, -np.inf, -np.inf, -np.inf], dtype=np.float32)
             obs_high = np.array([self.X, 1, np.inf, np.inf, np.inf], dtype=np.float32)
         
@@ -194,13 +172,11 @@ class TradingModelEnv(gym.Env):
                 * np.sqrt(dt) * xi_2
             )
 
-            # Full truncation safeguard (TODO find a better way)
+            # Full truncation safeguard
             self.gamma_k = max(self.gamma_k, 0.0)
             self.eta_k = max(self.eta_k, 0.0)
 
     def _update_noisy_impact(self, noise_level):
-        # self.gamma_k_noisy = self.gamma_k + level * self.theta_gamma * self.np_random.normal(0, 1)
-        # self.eta_k_noisy = self.eta_k + level * self.theta_eta * self.np_random.normal(0, 1)
         self.gamma_k_noisy = (1 - noise_level) * self.gamma_k + noise_level * self.theta_gamma * self.np_random.normal(0, 1)
         self.eta_k_noisy = (1 - noise_level) * self.eta_k + noise_level * self.theta_eta * self.np_random.normal(0, 1)
 
@@ -212,14 +188,8 @@ class TradingModelEnv(gym.Env):
             return np.array([self.x, t_left], dtype=np.float32)
         elif self.state_type == "XTS":
             return np.array([self.x, t_left, self.S], dtype=np.float32)
-        elif self.state_type == "XTSdS":
-            return np.array([self.x, t_left, self.S, self.delta_S], dtype=np.float32)
-        elif self.state_type == "XTS-history":
-            return np.array([self.x, t_left, *self.price_history[-(self.history_length + 1):]], dtype=np.float32)
         elif self.state_type == "XTS-noisy":
             return np.array([self.x, t_left, self.S, self.gamma_k_noisy, self.eta_k_noisy], dtype=np.float32)
-        elif self.state_type == "oracle":
-            return np.array([self.x, t_left, self.S, self.gamma_k, self.eta_k], dtype=np.float32)
 
 
     def _get_info(self):

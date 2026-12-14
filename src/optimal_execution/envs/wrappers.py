@@ -16,13 +16,7 @@ class NormalizeObs(gym.ObservationWrapper):
             scale = [u.X, 1.0]
         elif u.state_type == "XTS":
             scale = [u.X, 1.0, u.S0]
-        elif u.state_type == "XTSdS":
-            scale = [u.X, 1.0, u.S0, u.sigma * np.sqrt(u.tau)]  # Normalize with the std from random price motion
-        elif u.state_type == "XTS-history":
-            scale = [u.X, 1.0] + [u.S0] * (u.history_length + 1)
         elif u.state_type == "XTS-noisy":
-            scale = [u.X, 1.0, u.S0, u.theta_gamma, u.theta_eta]  # Normalize with long-run averages for gamma and eta
-        elif u.state_type == "oracle":
             scale = [u.X, 1.0, u.S0, u.theta_gamma, u.theta_eta]  # Normalize with long-run averages for gamma and eta
         
         self.scale = np.array(scale, dtype=np.float32)
